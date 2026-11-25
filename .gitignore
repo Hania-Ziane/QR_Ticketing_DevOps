@@ -1,0 +1,9 @@
+# secrets and local settings, never commit these
+.env
+
+# database dumps made by the backup script
+backups/
+
+__pycache__/
+*.pyc
+.pytest_cache/
