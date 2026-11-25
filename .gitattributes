@@ -1,2 +1,4 @@
 # shell scripts must keep Linux line endings, or bash fails on the Jenkins agent
 *.sh text eol=lf
+# SQL files too, they are copied into the Kubernetes ConfigMap
+*.sql text eol=lf

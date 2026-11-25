@@ -1,0 +1,8 @@
+# Settings that are not secret: database name and user.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+data:
+  POSTGRES_DB: qr_ticketing
+  POSTGRES_USER: qr_user
