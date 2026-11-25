@@ -1,0 +1,19 @@
+$ ./scripts/test-db.sh
+waiting for postgres...
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /work
+collecting ... collected 8 items
+
+db/tests/test_database.py::test_tables_and_columns_exist PASSED          [ 12%]
+db/tests/test_database.py::test_qr_token_is_unique PASSED                [ 25%]
+db/tests/test_database.py::test_status_must_be_valid_or_used PASSED      [ 37%]
+db/tests/test_database.py::test_second_validation_is_refused PASSED      [ 50%]
+db/tests/test_database.py::test_unknown_token_is_logged_as_rejected PASSED [ 62%]
+db/tests/test_database.py::test_simultaneous_validations_only_one_wins PASSED [ 75%]
+db/tests/test_database.py::test_log_cannot_have_two_success_rows_for_one_ticket PASSED [ 87%]
+db/tests/test_database.py::test_monitoring_query_counts_validations PASSED [100%]
+
+---------------- generated xml file: /work/db/tests/report.xml -----------------
+============================== 8 passed in 1.67s ===============================

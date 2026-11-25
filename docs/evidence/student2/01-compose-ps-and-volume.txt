@@ -1,0 +1,8 @@
+$ docker compose ps
+NAME          IMAGE                COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+qr-postgres   postgres:16-alpine   "docker-entrypoint.s…"   postgres   4 minutes ago   Up 4 minutes (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+
+$ docker volume ls --filter name=pgdata
+DRIVER    VOLUME NAME
+local     qr_ticketing_devops_pgdata
+

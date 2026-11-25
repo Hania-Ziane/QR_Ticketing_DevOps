@@ -1,0 +1,25 @@
+$ ./scripts/test-persistence.sh
+== 1. start postgres
+ Container qr-postgres Running 
+== 2. insert a booking + ticket with token persist-1795610583
+INSERT 0 1
+bookings before down: 5
+== 3. docker compose down (without -v, so the volume is kept)
+ Container qr-postgres Stopping 
+ Container qr-postgres Stopped 
+ Container qr-postgres Removing 
+ Container qr-postgres Removed 
+ Network qr_ticketing_devops_default Removing 
+ Network qr_ticketing_devops_default Removed 
+DRIVER    VOLUME NAME
+local     qr_ticketing_devops_pgdata
+== 4. docker compose up again
+ Network qr_ticketing_devops_default Creating 
+ Network qr_ticketing_devops_default Created 
+ Container qr-postgres Creating 
+ Container qr-postgres Created 
+ Container qr-postgres Starting 
+ Container qr-postgres Started 
+bookings after up: 5
+ticket persist-1795610583 found: 1
+PASS: data is still there after down/up

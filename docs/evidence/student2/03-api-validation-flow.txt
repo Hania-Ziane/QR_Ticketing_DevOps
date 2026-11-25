@@ -1,0 +1,10 @@
+$ curl -s -X POST localhost:8000/bookings/ -H 'Content-Type: application/json' -d '{"passenger_name":"Hamla","departure":"Boumerdes","destination":"Algiers"}'
+{"booking_id":1,"ticket_id":1,"passenger_name":"Hamla","departure":"Boumerdes","destination":"Algiers","status":"VALID"}
+$ curl -s localhost:8000/tickets/1
+{"ticket_id":1,"booking_id":1,"qr_token":"agpYi37kJIpyZoLlwMPsXw","status":"VALID","validated_at":null}
+$ curl -s -w '  HTTP %{http_code}' -X POST localhost:8001/validate/ -H 'Content-Type: application/json' -d '{"qr_token":"agpYi37kJIpyZoLlwMPsXw"}'
+{"result":"VALID"}  HTTP 200
+$ curl -s -w '  HTTP %{http_code}' -X POST localhost:8001/validate/ -H 'Content-Type: application/json' -d '{"qr_token":"agpYi37kJIpyZoLlwMPsXw"}'
+{"result":"ALREADY USED"}  HTTP 409
+$ curl -s -w '  HTTP %{http_code}' -X POST localhost:8001/validate/ -H 'Content-Type: application/json' -d '{"qr_token":"fake-token"}'
+{"result":"NOT FOUND"}  HTTP 404

@@ -1,0 +1,18 @@
+$ ./scripts/backup.sh
+backup written to backups/qr_ticketing_20261125_134341.sql (309 lines)
+
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -At -c 'SELECT count(*) FROM validations;'
+5
+
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -c 'DELETE FROM validations;'   # simulate an accident
+DELETE 5
+
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -At -c 'SELECT count(*) FROM validations;'
+0
+
+$ ./scripts/restore.sh backups/qr_ticketing_20261125_134341.sql
+restored backups/qr_ticketing_20261125_134341.sql
+
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -At -c 'SELECT count(*) FROM validations;'
+5
+

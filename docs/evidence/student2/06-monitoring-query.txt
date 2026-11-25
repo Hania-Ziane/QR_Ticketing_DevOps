@@ -1,0 +1,18 @@
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing < db/queries/monitoring.sql
+ total_validations | accepted | rejected 
+-------------------+----------+----------
+                 5 |        2 |        3
+(1 row)
+
+ validations_last_hour 
+-----------------------
+                     5
+(1 row)
+
+ status | count 
+--------+-------
+ USED   |     2
+ VALID  |     2
+(2 rows)
+
+

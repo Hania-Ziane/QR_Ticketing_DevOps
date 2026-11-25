@@ -1,0 +1,31 @@
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -c 'SELECT * FROM bookings ORDER BY id;'
+ id | passenger_name | departure  | destination |          created_at           
+----+----------------+------------+-------------+-------------------------------
+  1 | Hamla          | Boumerdes  | Algiers     | 2026-11-25 12:41:24.5095+00
+  2 | Amine          | Boumerdes  | Algiers     | 2026-11-25 12:41:34.953984+00
+  3 | Sara           | Algiers    | Oran        | 2026-11-25 12:41:34.953984+00
+  4 | Yacine         | Tizi Ouzou | Bejaia      | 2026-11-25 12:41:34.953984+00
+(4 rows)
+
+
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -c 'SELECT id, booking_id, qr_token, status, validated_at FROM tickets ORDER BY id;'
+ id | booking_id |        qr_token        | status |         validated_at          
+----+------------+------------------------+--------+-------------------------------
+  1 |          1 | agpYi37kJIpyZoLlwMPsXw | USED   | 2026-11-25 12:41:25.679447+00
+  2 |          2 | demo-token-2           | USED   | 2026-11-25 12:41:35.661576+00
+  3 |          3 | demo-token-3           | VALID  | 
+  4 |          4 | demo-token-4           | VALID  | 
+(4 rows)
+
+
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -c 'SELECT * FROM validations ORDER BY id;'
+ id | ticket_id |         validated_at          |  result  
+----+-----------+-------------------------------+----------
+  1 |         1 | 2026-11-25 12:41:25.679447+00 | SUCCESS
+  2 |         1 | 2026-11-25 12:41:26.300576+00 | REJECTED
+  3 |           | 2026-11-25 12:41:26.741999+00 | REJECTED
+  4 |         2 | 2026-11-25 12:41:35.661576+00 | SUCCESS
+  5 |         2 | 2026-11-25 12:41:36.363043+00 | REJECTED
+(5 rows)
+
+
