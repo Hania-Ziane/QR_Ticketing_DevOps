@@ -1,0 +1,10 @@
+$ gh pr view 3 --json number,title,state,author,baseRefName,headRefName,url --template '#{{.number}} {{.title}}{{"\n"}}state: {{.state}}   author: {{.author.login}}   {{.headRefName}} -> {{.baseRefName}}{{"\n"}}{{.url}}{{"\n"}}'
+#3 Database and storage: PostgreSQL schema, compose volume, DB tests, k8s manifests
+state: OPEN   author: AyaHA20   feature/database-storage -> dev
+https://github.com/Hania-Ziane/QR_Ticketing_DevOps/pull/3
+
+$ gh pr list --state all
+3	Database and storage: PostgreSQL schema, compose volume, DB tests, k8s manifests	feature/database-storage	OPEN	2026-11-25T12:46:58Z
+2	feat: implement validation service	feature/validation-service	MERGED	2026-11-24T23:02:40Z
+1	feat: implement booking API	feature/booking-api	MERGED	2026-11-24T22:20:24Z
+
