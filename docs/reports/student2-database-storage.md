@@ -96,10 +96,17 @@ Persistence: the data is still there after `docker compose down` and `up`:
 
 ![persistence test](../evidence/student2/08-persistence-test.png)
 
-I could not run `kubectl get pvc,pods,svc` because no Kubernetes cluster was
-available on my laptop. I only checked the manifests offline (YAML parses, the
-names between files match, the init ConfigMap is the same as the SQL file).
-The real deployment is done with Tarek.
+Kubernetes: I created a small k3d cluster (one node, traefik and
+metrics-server disabled) and applied `k8s/db/`. The PVC is Bound, the pod is
+Running, the init SQL created the tables, the single-use rule works inside the
+pod, and a separate pod connects through the Service name `postgres`:
+
+![database on k3d](../evidence/student2/16-kubectl-db.png)
+
+Pod recovery: I deleted the postgres pod, the Deployment created a new one,
+and the data was still there because it is on the PVC (ticket 1 is still USED):
+
+![pod recovery](../evidence/student2/17-pod-recovery.png)
 
 ## 5. Difficulties I really met and how I solved them
 
@@ -119,13 +126,17 @@ The real deployment is done with Tarek.
   it and does nothing on Linux.
 - **Executable bit.** On Windows my scripts were committed as 644, so Jenkins
   on Linux could not run them. I fixed it with `git update-index --chmod=+x`.
-- **No cluster.** My laptop has kubectl but no k3d or minikube, so the
-  Kubernetes part is checked offline only.
+- **No cluster at first.** My laptop had kubectl but no cluster
+  (`current-context is not set`), and `kubectl apply --dry-run=client` still
+  needs a server to validate. First I wrote an offline check
+  (`scripts/check-k8s-db.py`), then I installed k3d and disabled traefik and
+  metrics-server so it stays light on 8 GB of RAM.
 
 ## 6. My contribution
 
-All my work is on the branch `feature/database-storage` (13 commits under my
-name) and in pull request #3 into `dev`.
+My main work is on the branch `feature/database-storage` (13 commits under my
+name), merged into `dev` with pull request #3. The Kubernetes test results came
+after, in a second pull request from `feature/db-k8s-deploy-test`.
 
 ![my commits](../evidence/student2/11-git-log-my-commits.png)
 
