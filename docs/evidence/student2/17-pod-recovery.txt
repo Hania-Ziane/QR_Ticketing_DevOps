@@ -1,0 +1,33 @@
+$ kubectl get pods -l app=postgres
+NAME                        READY   STATUS    RESTARTS   AGE
+postgres-78b5c9864d-8pg7m   1/1     Running   0          3m57s
+
+$ kubectl exec -i deploy/postgres -- psql -U qr_user -d qr_ticketing -At -c 'SELECT count(*) AS bookings FROM bookings;'
+3
+
+$ kubectl delete pod -l app=postgres
+pod "postgres-78b5c9864d-8pg7m" deleted from default namespace
+
+$ kubectl rollout status deploy/postgres --timeout=180s
+Waiting for deployment "postgres" rollout to finish: 0 of 1 updated replicas are available...
+deployment "postgres" successfully rolled out
+
+$ kubectl wait --for=condition=ready pod -l app=postgres --timeout=120s
+pod/postgres-78b5c9864d-twp29 condition met
+
+$ kubectl get pods -l app=postgres
+NAME                        READY   STATUS    RESTARTS   AGE
+postgres-78b5c9864d-twp29   1/1     Running   0          13s
+
+$ kubectl exec -i deploy/postgres -- psql -U qr_user -d qr_ticketing -At -c 'SELECT count(*) AS bookings FROM bookings;'
+3
+
+$ kubectl exec -i deploy/postgres -- psql -U qr_user -d qr_ticketing -c 'SELECT id, qr_token, status, validated_at FROM tickets ORDER BY id;'
+ id |   qr_token   | status |         validated_at          
+----+--------------+--------+-------------------------------
+  1 | demo-token-1 | USED   | 2026-11-25 13:25:23.757033+00
+  2 | demo-token-2 | VALID  | 
+  3 | demo-token-3 | VALID  | 
+(3 rows)
+
+

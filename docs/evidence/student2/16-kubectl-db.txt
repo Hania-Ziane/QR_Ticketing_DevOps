@@ -1,0 +1,52 @@
+$ kubectl get nodes
+NAME                        STATUS   ROLES           AGE     VERSION
+k3d-qr-ticketing-server-0   Ready    control-plane   3m54s   v1.35.5+k3s1
+
+$ kubectl get pvc,pods,svc -l app=postgres
+NAME                                 STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/postgres-pvc   Bound    pvc-b7171a6a-d01c-4335-a9a2-7e3bbb384b1c   1Gi        RWO            local-path     <unset>                 3m33s
+
+NAME                            READY   STATUS    RESTARTS   AGE
+pod/postgres-78b5c9864d-8pg7m   1/1     Running   0          3m33s
+
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/postgres   ClusterIP   10.43.191.115   <none>        5432/TCP   3m34s
+
+$ kubectl exec -i deploy/postgres -- psql -U qr_user -d qr_ticketing -c '\dt'
+           List of relations
+ Schema |    Name     | Type  |  Owner  
+--------+-------------+-------+---------
+ public | bookings    | table | qr_user
+ public | tickets     | table | qr_user
+ public | validations | table | qr_user
+(3 rows)
+
+
+$ kubectl exec -i deploy/postgres -- psql -U qr_user -d qr_ticketing -q < db/seed-demo.sql
+
+$ kubectl exec -i deploy/postgres -- psql -U qr_user -d qr_ticketing -v token=demo-token-1 < db/queries/validate_ticket.sql
+ ticket_id | result  |         validated_at          
+-----------+---------+-------------------------------
+         1 | SUCCESS | 2026-11-25 13:25:23.757033+00
+(1 row)
+
+INSERT 0 1
+
+$ kubectl exec -i deploy/postgres -- psql -U qr_user -d qr_ticketing -v token=demo-token-1 < db/queries/validate_ticket.sql
+ ticket_id |  result  |         validated_at          
+-----------+----------+-------------------------------
+         1 | REJECTED | 2026-11-25 13:25:24.153309+00
+(1 row)
+
+INSERT 0 1
+
+# another pod connects through the Service name "postgres" (password read from the Secret, not shown)
+$ kubectl run psql-client --rm -i --restart=Never --image=postgres:16-alpine --env=PGPASSWORD=$PW -- psql -h postgres -U qr_user -d qr_ticketing -c "SELECT result, count(*) FROM validations GROUP BY result;"
+  result  | count 
+----------+-------
+ SUCCESS  |     1
+ REJECTED |     1
+(2 rows)
+
+pod "psql-client" deleted from default namespace
+
