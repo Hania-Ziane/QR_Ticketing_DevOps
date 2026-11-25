@@ -1,0 +1,33 @@
+# Docker Compose for the QR ticketing project.
+# Only the database for now (Student 2). The booking-api and validation-service
+# containers will be added by Student 3 with:
+#   depends_on: postgres: condition: service_healthy
+# Values come from the .env file (copy .env.example).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qr-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # named volume: data survives "docker compose down" (not "down -v")
+      - pgdata:/var/lib/postgresql/data
+      # our schema, run once when the volume is empty
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # keep it small for our laptops
+    mem_limit: 256m
+    cpus: 0.5
+
+volumes:
+  pgdata:
