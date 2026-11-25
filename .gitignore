@@ -1,0 +1,13 @@
+# secrets and local settings, never commit these
+.env
+.claude/settings.local.json
+
+# database dumps made by scripts/backup.sh
+backups/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# test report written by scripts/test-db.sh
+db/tests/report.xml
