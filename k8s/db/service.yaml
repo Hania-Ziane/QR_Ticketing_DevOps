@@ -1,0 +1,16 @@
+# Same name as the compose service, so DATABASE_URL uses host "postgres" in
+# both Docker Compose and Kubernetes. ClusterIP = only reachable inside the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels:
+    app: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

@@ -1,0 +1,15 @@
+# Disk for the postgres data. 1Gi is plenty for this project.
+# No storageClassName: the cluster default is used (local-path on k3s/k3d,
+# standard on minikube).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  labels:
+    app: postgres
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

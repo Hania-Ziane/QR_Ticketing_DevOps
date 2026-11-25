@@ -11,3 +11,6 @@ __pycache__/
 
 # test report written by scripts/test-db.sh
 db/tests/report.xml
+
+# real Kubernetes secret made from k8s/db/secret.template.yaml
+k8s/db/secret.yaml
