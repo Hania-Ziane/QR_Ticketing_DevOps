@@ -1,9 +1,18 @@
 # Database on Kubernetes (k8s/db)
 
 Notes for Tarek (Student 5) from Hamla (Student 2). These are the files for
-postgres. I could not deploy them myself because I have no cluster on my laptop,
-I only checked them offline with `scripts/check-k8s-db.py`. Tell me if something
-breaks on k3d.
+postgres. I tested them on a local k3d cluster (k3d v5.9.0, k3s v1.35.5, one
+node, traefik and metrics-server disabled to save memory) with the commands
+below: the pod is Running, the PVC is Bound, another pod reaches the database
+through the Service name `postgres`, and after deleting the pod the data is
+still there. Output in docs/evidence/student2/16-kubectl-db and 17-pod-recovery.
+
+Cluster I used (light enough for 8 GB RAM):
+
+```bash
+k3d cluster create qr-ticketing --servers 1 --agents 0 \
+  --k3s-arg "--disable=traefik@server:0" --k3s-arg "--disable=metrics-server@server:0"
+```
 
 ## Files
 

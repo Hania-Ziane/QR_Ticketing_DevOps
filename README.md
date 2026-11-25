@@ -89,7 +89,9 @@ validations of the same ticket succeeds.
 
 Manifests for postgres are in `k8s/db/` (Secret template, ConfigMaps with the
 init SQL, a 1Gi PVC, Deployment with small requests/limits, ClusterIP Service
-called `postgres`). How to deploy them is in `k8s/db/README.md`.
+called `postgres`). How to deploy them is in `k8s/db/README.md`. I tested
+them on a local k3d cluster: PVC Bound, pod Running, reachable through the
+Service, and the data survives when the pod is deleted.
 
 ## Individual responsibilities
 
