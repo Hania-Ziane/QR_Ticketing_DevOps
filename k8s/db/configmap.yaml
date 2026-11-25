@@ -1,0 +1,11 @@
+# Non secret settings of the database. The init SQL is in configmap-init.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  labels:
+    app: postgres
+data:
+  POSTGRES_DB: qr_ticketing
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"

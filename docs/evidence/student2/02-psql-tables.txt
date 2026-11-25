@@ -1,0 +1,33 @@
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -c '\dt'
+           List of relations
+ Schema |    Name     | Type  |  Owner  
+--------+-------------+-------+---------
+ public | bookings    | table | qr_user
+ public | tickets     | table | qr_user
+ public | validations | table | qr_user
+(3 rows)
+
+
+$ docker compose exec -T postgres psql -U qr_user -d qr_ticketing -c '\d tickets'
+                                        Table "public.tickets"
+    Column    |           Type           | Collation | Nullable |               Default               
+--------------+--------------------------+-----------+----------+-------------------------------------
+ id           | integer                  |           | not null | nextval('tickets_id_seq'::regclass)
+ booking_id   | integer                  |           | not null | 
+ qr_token     | character varying(64)    |           | not null | 
+ status       | character varying(20)    |           | not null | 'VALID'::character varying
+ created_at   | timestamp with time zone |           | not null | now()
+ validated_at | timestamp with time zone |           |          | 
+Indexes:
+    "tickets_pkey" PRIMARY KEY, btree (id)
+    "tickets_booking_id_key" UNIQUE CONSTRAINT, btree (booking_id)
+    "tickets_qr_token_key" UNIQUE CONSTRAINT, btree (qr_token)
+Check constraints:
+    "tickets_status_check" CHECK (status::text = ANY (ARRAY['VALID'::character varying, 'USED'::character varying]::text[]))
+    "tickets_used_has_date" CHECK (status::text = 'VALID'::text OR validated_at IS NOT NULL)
+Foreign-key constraints:
+    "tickets_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
+Referenced by:
+    TABLE "validations" CONSTRAINT "validations_ticket_id_fkey" FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE SET NULL
+
+

@@ -1,0 +1,26 @@
+$ git log --oneline dev..feature/database-storage
+d2e4bd5 docs(evidence): add database test outputs and screenshots for student 2
+817d38d docs(readme): add database and storage section and my responsibilities
+658424a feat(k8s): add postgres secret template, configmaps, pvc, deployment and service
+1811838 chore(scripts): mark shell scripts as executable for Linux/Jenkins
+7cc8850 test(db): add database tests run against a throwaway postgres
+4aea9b1 feat(scripts): add persistence test, backup and restore scripts
+de6fd7c feat(compose): add postgres service with named volume and healthcheck
+150a355 fix(validation-service): add psycopg2-binary so it can connect to PostgreSQL
+42b066b feat(db): add atomic single-use validation query and monitoring counts
+dc4d6ab feat(db): add bookings, tickets and validations schema with constraints
+9a985dc chore: ignore .env and add .env.example with fake values
+
+$ git log --format='%h %an <%ae>' dev..feature/database-storage
+d2e4bd5 Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+817d38d Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+658424a Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+1811838 Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+7cc8850 Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+4aea9b1 Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+de6fd7c Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+150a355 Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+42b066b Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+dc4d6ab Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+9a985dc Hamla Ait Ellah <142727266+AyaHA20@users.noreply.github.com>
+

@@ -1,0 +1,16 @@
+$ kubectl config current-context
+error: current-context is not set
+
+$ python scripts/check-k8s-db.py k8s/db    # offline check, no cluster on this laptop
+OK  configmap-init.yaml      v1       ConfigMap              postgres-init
+OK  configmap.yaml           v1       ConfigMap              postgres-config
+OK  deployment.yaml          apps/v1  Deployment             postgres
+OK  pvc.yaml                 v1       PersistentVolumeClaim  postgres-pvc
+OK  secret.template.yaml     v1       Secret                 postgres-secret
+OK  service.yaml             v1       Service                postgres
+ref ConfigMap/postgres-config:POSTGRES_DB found
+ref Secret/postgres-secret:POSTGRES_PASSWORD found
+ref Secret/postgres-secret:POSTGRES_USER found
+ref volumes: postgres-pvc and postgres-init found
+Service postgres -> selector {'app': 'postgres'} matches the Deployment, port 5432
+configmap-init matches db/init/01-schema.sql: True
