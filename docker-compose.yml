@@ -1,7 +1,5 @@
 # Docker Compose for the QR ticketing project.
-# Only the database for now (Student 2). The booking-api and validation-service
-# containers will be added by Student 3 with:
-#   depends_on: postgres: condition: service_healthy
+# postgres: Student 2 / booking-api and validation-service: Student 3.
 # Values come from the .env file (copy .env.example).
 
 services:
@@ -25,9 +23,62 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    # keep it small for our laptops
+    networks:
+      - qr-net
     mem_limit: 256m
     cpus: 0.5
+
+  booking-api:
+    build:
+      context: ./booking-api
+    image: qr-ticketing/booking-api:${IMAGE_TAG:-dev}
+    container_name: qr-booking-api
+    restart: unless-stopped
+    environment:
+      # built from the same variables as postgres, so the password is only in .env
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - qr-net
+    mem_limit: 256m
+    cpus: 0.5
+
+  validation-service:
+    build:
+      context: ./validation-service
+    image: qr-ticketing/validation-service:${IMAGE_TAG:-dev}
+    container_name: qr-validation-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - qr-net
+    mem_limit: 256m
+    cpus: 0.5
+
+networks:
+  qr-net:
 
 volumes:
   pgdata:
