@@ -71,3 +71,56 @@ on the PVC `postgres-pvc`, so it stays when the pod is recreated. I tested it
 on k3d (one node).
 
 AI tools helped us in understanding the project and in writing some of the code.
+
+## Jenkins CI/CD Pipeline
+
+The pipeline is defined in the `Jenkinsfile` at the root of the repository. It checks the `main` branch every 2 minutes (SCM polling, because Jenkins runs on a local laptop and cannot receive GitHub webhooks) and runs automatically when a new commit is found.
+
+### Stages
+
+| #   | Stage               | What it does                                                                                                           |
+| --- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1   | Checkout            | Retrieves the code from GitHub and reads the short Git commit ID (used as image version).                              |
+| 2   | Build               | Installs the Python dependencies of each service in a clean `python:3.12-slim` container.                              |
+| 3   | Test                | Runs `pytest` for `booking-api` and `validation-service`. If a test fails, the pipeline stops and nothing is deployed. |
+| 4   | Build Docker Images | Builds one image per custom service from its Dockerfile.                                                               |
+| 5   | Tag Images          | Tags each image with the Git commit ID and with the Jenkins build number (`build-N`).                                  |
+| 6   | Push Images         | Logs in to Docker Hub with the Jenkins credential `dockerhub-creds` and pushes the images.                             |
+| 7   | Deploy              | Updates the Kubernetes Deployments to the new image with `kubectl set image`, then waits for the rollout.              |
+
+### Image versioning
+
+Images are published on Docker Hub and are never identified only by `latest`:
+
+- `lily14khadija/booking-api:<commit-id>` and `lily14khadija/booking-api:build-<N>`
+- `lily14khadija/validation-service:<commit-id>` and `lily14khadija/validation-service:build-<N>`
+
+### Credentials
+
+No password or token is stored in the repository. The Docker Hub access token is stored in Jenkins (Manage Jenkins > Credentials) under the ID `dockerhub-creds`.
+
+### Running Jenkins locally (Windows)
+
+Requirements: Java 21, Docker Desktop (running) and `kubectl`.
+
+```powershell
+$env:PATH += ";C:\Users\<user>\AppData\Local\Programs\DockerDesktop\resources\bin"
+$env:JENKINS_HOME="D:\jenkins\home"
+java -jar D:\jenkins\jenkins.war --httpPort=8080
+```
+
+Then open http://localhost:8080 and create a Pipeline job:
+
+- Definition: **Pipeline script from SCM**
+- SCM: **Git**, with this repository URL
+- Branch Specifier: `*/main`
+- Script Path: `Jenkinsfile`
+
+### Demonstrated scenarios
+
+- Successful run: all stages from Checkout to Push Images pass.
+- Failed run: an intentionally failing test (`booking-api/tests/test_fail_demo.py`, kept on the branch `feature/failing-test`, never merged) makes the Test stage fail; the image, push and deploy stages are skipped.
+
+### Responsibility
+
+Student 4 (Khadidja Bourzama): Jenkins pipeline, automated tests execution, image tagging and registry integration.
