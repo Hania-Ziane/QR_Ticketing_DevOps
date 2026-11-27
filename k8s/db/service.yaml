@@ -1,0 +1,13 @@
+# Gives the database a fixed name inside the cluster: the apps connect to
+# host "postgres", port 5432. ClusterIP = not reachable from outside.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

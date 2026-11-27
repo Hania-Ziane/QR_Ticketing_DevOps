@@ -1,0 +1,12 @@
+# The disk of the database. It lives outside the pod, so the data stays
+# when the pod is deleted or recreated. k3s gives it with "local-path".
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
