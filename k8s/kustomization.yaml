@@ -1,0 +1,19 @@
+# Everything in one command:  kubectl apply -k k8s
+# The Secret postgres-secret is NOT here (the real password is never in git).
+# Create it first from .env, see scripts/k8s-setup.ps1 or the README.
+#
+# Do not re-apply this after Jenkins has deployed a newer image: the images
+# below would roll the services back to cc58dcf. Jenkins uses
+# "kubectl set image" for every new version.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - db/configmap.yaml
+  - db/configmap-init.yaml
+  - db/pvc.yaml
+  - db/deployment.yaml
+  - db/service.yaml
+  - booking-api/deployment.yaml
+  - booking-api/service.yaml
+  - validation-service/deployment.yaml
+  - validation-service/service.yaml

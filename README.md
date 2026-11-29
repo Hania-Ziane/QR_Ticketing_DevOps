@@ -70,6 +70,54 @@ Inside the cluster the apps connect to host `postgres`, port 5432. The data is
 on the PVC `postgres-pvc`, so it stays when the pod is recreated. I tested it
 on k3d (one node).
 
+## Kubernetes deployment (Student 5)
+
+The local cluster is **k3d** (k3s in Docker), on the laptop where Jenkins runs.
+All manifests are in `k8s/`:
+
+| Folder                   | What                                                                 |
+| ------------------------ | -------------------------------------------------------------------- |
+| `k8s/db/`                | postgres: ConfigMaps, PVC, Deployment, Service `postgres:5432`       |
+| `k8s/booking-api/`       | Deployment `booking-api` (container `booking-api`), Service `:8000`  |
+| `k8s/validation-service/`| Deployment `validation-service` (container `validation-service`), Service `:8001` |
+| `k8s/kustomization.yaml` | everything at once: `kubectl apply -k k8s`                           |
+
+The Deployment and container names are used by the Jenkins Deploy stage
+(`kubectl set image deployment/booking-api booking-api=...`), so do not rename them.
+The first deploy uses the images `lily14khadija/*:cc58dcf`; after that Jenkins sets the image.
+
+### Setup (Windows, PowerShell, repo root)
+
+Needs Docker Desktop (running), `kubectl` and `k3d` (`winget install k3d.k3d`),
+and a `.env` file (copy `.env.example`, change `POSTGRES_PASSWORD`, letters/digits only).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\k8s-setup.ps1
+kubectl get pods        # postgres, booking-api, validation-service: all Running
+```
+
+The script creates the cluster `qr-ticketing`, the Secret `postgres-secret`
+from `.env` (never in git), deploys postgres, waits for it, then deploys the two
+services and waits for their rollout. It can be run again safely: it never
+rolls back an image deployed by Jenkins (use `-Force` to re-apply the manifests).
+
+How the services reach the database: `DATABASE_URL` is built in the Deployment
+from the ConfigMap `postgres-config` and the Secret `postgres-secret`. An init
+container waits until postgres answers before the app starts, a startup probe
+gives the app 60 s to boot, and readiness/liveness probes use `GET /health`.
+
+Try the APIs:
+
+```powershell
+kubectl port-forward svc/booking-api 8000:8000           # http://localhost:8000/docs
+kubectl port-forward svc/validation-service 8001:8001    # http://localhost:8001/docs
+```
+
+Jenkins must run as the same Windows user (`java -jar jenkins.war`), so its
+`kubectl` uses the same `%USERPROFILE%\.kube\config`.
+
+Still to do: 2 replicas per service, pod recovery demo, monitoring.
+
 AI tools helped us in understanding the project and in writing some of the code.
 
 ## Jenkins CI/CD Pipeline

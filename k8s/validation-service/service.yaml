@@ -1,0 +1,13 @@
+# Fixed name inside the cluster: http://validation-service:8001
+# From the laptop: kubectl port-forward svc/validation-service 8001:8001
+apiVersion: v1
+kind: Service
+metadata:
+  name: validation-service
+spec:
+  type: ClusterIP
+  selector:
+    app: validation-service
+  ports:
+    - port: 8001
+      targetPort: 8001

@@ -1,0 +1,80 @@
+# booking-api (Student 3 code, Student 5 Kubernetes).
+# Jenkins (Student 4) updates the image with:
+#   kubectl set image deployment/booking-api booking-api=lily14khadija/booking-api:<commit>
+# so the Deployment name and the container name must both stay "booking-api".
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-api
+  labels:
+    app: booking-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: booking-api
+  template:
+    metadata:
+      labels:
+        app: booking-api
+    spec:
+      # The app creates its tables at startup and crashes if postgres is not
+      # there yet. This waits for postgres first, so the first deploy does not
+      # go through CrashLoopBackOff.
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do echo waiting for postgres; sleep 2; done"]
+      containers:
+        - name: booking-api
+          image: lily14khadija/booking-api:cc58dcf
+          imagePullPolicy: IfNotPresent     # tags are commit ids, they never change
+          ports:
+            - containerPort: 8000
+          env:
+            # Same ConfigMap and Secret as the postgres Deployment (k8s/db).
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: postgres-config
+                  key: POSTGRES_USER
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: postgres-config
+                  key: POSTGRES_DB
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            # $(VAR) is filled by Kubernetes from the variables above, so the
+            # password is never written in this file.
+            - name: DATABASE_URL
+              value: postgresql+psycopg2://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+          startupProbe:                     # give a slow laptop up to 60s to start
+            httpGet:                        # before the liveness probe can kill it
+              path: /health
+              port: 8000
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:                   # receive traffic only when the API answers
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:                    # restart the container if the API is stuck
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
