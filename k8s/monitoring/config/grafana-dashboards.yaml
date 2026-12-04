@@ -1,0 +1,9 @@
+# Tells Grafana to load the dashboards found in /etc/grafana/dashboards.
+apiVersion: 1
+providers:
+  - name: qr-ticketing
+    folder: ""
+    type: file
+    disableDeletion: true
+    options:
+      path: /etc/grafana/dashboards
