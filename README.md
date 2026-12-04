@@ -165,7 +165,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\k8s-demo.ps1 -Step recovery  
 
 ### Responsibility
 
-Student 5 (Tarek): Kubernetes manifests and local cluster (k3d), deployment of the
+Student 5 (Tarek Chaouki Benziada): Kubernetes manifests and local cluster (k3d), deployment of the
 database and the services, Jenkins deploy integration (Deployment names, rolling
 update), scaling, pod recovery, monitoring (Prometheus metrics, alerts, Grafana dashboard).
 
