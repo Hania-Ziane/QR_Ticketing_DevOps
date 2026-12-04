@@ -21,7 +21,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Booking API - Smart Transit and QR Ticketing System",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 

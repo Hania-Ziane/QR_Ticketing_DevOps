@@ -143,6 +143,11 @@ Images are published on Docker Hub and are never identified only by `latest`:
 - `lily14khadija/booking-api:<commit-id>` and `lily14khadija/booking-api:build-<N>`
 - `lily14khadija/validation-service:<commit-id>` and `lily14khadija/validation-service:build-<N>`
 
+Registry links:
+
+- https://hub.docker.com/r/lily14khadija/booking-api
+- https://hub.docker.com/r/lily14khadija/validation-service
+
 ### Credentials
 
 No password or token is stored in the repository. The Docker Hub access token is stored in Jenkins (Manage Jenkins > Credentials) under the ID `dockerhub-creds`.
@@ -164,10 +169,13 @@ Then open http://localhost:8080 and create a Pipeline job:
 - Branch Specifier: `*/main`
 - Script Path: `Jenkinsfile`
 
+Start Jenkins with the same Windows user that created the k3d cluster, so `kubectl` reads the same `~/.kube/config`. Otherwise `kubectl` falls back to `localhost:8080`, which is Jenkins itself, and the Deploy stage fails.
+
 ### Demonstrated scenarios
 
-- Successful run: all stages from Checkout to Push Images pass.
-- Failed run: an intentionally failing test (`booking-api/tests/test_fail_demo.py`, kept on the branch `feature/failing-test`, never merged) makes the Test stage fail; the image, push and deploy stages are skipped.
+- Successful run (build #9): all seven stages pass, including Deploy; both Deployments roll out to the new images.
+- Failed run (build #5): an intentionally failing test (`booking-api/tests/test_fail_demo.py`, kept on the branch `feature/failing-test`, never merged) makes the Test stage fail; the image, push and deploy stages are skipped, so nothing is deployed.
+- Automated update (build #10): changing the booking-api version from 1.0.0 to 1.1.0 and merging it into `main` (pull request #10) started the pipeline by itself (SCM polling); after the rollout, `/docs` shows version 1.1.0.
 
 ### Responsibility
 
