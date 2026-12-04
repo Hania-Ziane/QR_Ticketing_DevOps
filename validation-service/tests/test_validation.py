@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 from sqlalchemy import DateTime, Integer, String, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -256,3 +257,29 @@ def test_shared_models_match_booking_api_schema() -> None:
                 if k == "app" or k.startswith("app."):
                     sys.modules.pop(k, None)
             sys.modules.update(saved_app_modules)
+
+
+def _validations(result: str) -> float:
+    """Lit la valeur actuelle du compteur Prometheus pour un résultat donné."""
+    return REGISTRY.get_sample_value("ticket_validations_total", {"result": result}) or 0.0
+
+
+def test_metrics_endpoint_exposes_validation_counter(client: TestClient) -> None:
+    """GET /metrics renvoie le format Prometheus avec le compteur de validations."""
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain")
+    assert 'ticket_validations_total{result="valid"}' in response.text
+
+
+def test_metrics_count_each_validation_result(
+    client: TestClient, valid_ticket: Ticket
+) -> None:
+    """Chaque résultat (valid, already_used, not_found) incrémente son compteur."""
+    before = {r: _validations(r) for r in ("valid", "already_used", "not_found")}
+    client.post("/validate/", json={"qr_token": valid_ticket.qr_token})
+    client.post("/validate/", json={"qr_token": valid_ticket.qr_token})
+    client.post("/validate/", json={"qr_token": "unknown-token"})
+    assert _validations("valid") == before["valid"] + 1
+    assert _validations("already_used") == before["already_used"] + 1
+    assert _validations("not_found") == before["not_found"] + 1

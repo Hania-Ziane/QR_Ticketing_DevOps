@@ -4,7 +4,8 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -17,6 +18,17 @@ from app.schemas import (
     ValidateRequest,
     ValidTicketResponse,
 )
+
+
+# Métrique Prometheus (monitoring, Student 5) : nombre de validations par résultat.
+# Chaque pod compte ses propres validations, Prometheus fait la somme.
+VALIDATIONS = Counter(
+    "ticket_validations_total",
+    "Nombre de validations de billets, par résultat.",
+    ["result"],
+)
+for _result in ("valid", "already_used", "not_found"):
+    VALIDATIONS.labels(result=_result)  # séries visibles à 0 dès le démarrage
 
 
 @asynccontextmanager
@@ -37,6 +49,12 @@ app = FastAPI(
 def health_check() -> HealthResponse:
     """Vérifie que le service de validation est opérationnel."""
     return HealthResponse(status="ok")
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    """Expose les métriques au format Prometheus."""
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.post(
@@ -71,6 +89,7 @@ def validate_ticket(
                 )
             )
             db.commit()
+            VALIDATIONS.labels(result="valid").inc()
             return ValidTicketResponse(result="VALID")
 
         # Aucune ligne mise à jour : distingue billet déjà utilisé (409) ou inexistant (404).
@@ -86,6 +105,7 @@ def validate_ticket(
                 )
             )
             db.commit()
+            VALIDATIONS.labels(result="already_used").inc()
             return JSONResponse(
                 status_code=status.HTTP_409_CONFLICT,
                 content=AlreadyUsedResponse().model_dump(),
@@ -99,6 +119,7 @@ def validate_ticket(
             )
         )
         db.commit()
+        VALIDATIONS.labels(result="not_found").inc()
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
             content=NotFoundResponse().model_dump(),

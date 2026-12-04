@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -154,3 +155,16 @@ def test_get_ticket_qr_not_found(client: TestClient) -> None:
     """GET /tickets/{id}/qr avec un id inexistant doit renvoyer 404."""
     response = client.get("/tickets/9999/qr")
     assert response.status_code == 404
+
+
+def test_metrics_endpoint_counts_bookings(client: TestClient) -> None:
+    """GET /metrics expose bookings_created_total, incrémenté à chaque réservation."""
+    before = REGISTRY.get_sample_value("bookings_created_total") or 0.0
+    client.post(
+        "/bookings/",
+        json={"passenger_name": "Ahmed", "departure": "Algiers", "destination": "Oran"},
+    )
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "bookings_created_total" in response.text
+    assert REGISTRY.get_sample_value("bookings_created_total") == before + 1
