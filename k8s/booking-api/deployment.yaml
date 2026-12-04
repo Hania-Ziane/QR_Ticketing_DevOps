@@ -9,7 +9,12 @@ metadata:
   labels:
     app: booking-api
 spec:
-  replicas: 1
+  replicas: 2                 # stateless service: 2 pods, one can die without downtime
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0       # during a Jenkins update, never fewer than 2 ready pods
+      maxSurge: 1             # start 1 new pod, wait until Ready, then stop 1 old pod
   selector:
     matchLabels:
       app: booking-api
@@ -17,6 +22,10 @@ spec:
     metadata:
       labels:
         app: booking-api
+      annotations:            # read by Prometheus (k8s/monitoring): scrape /metrics
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
     spec:
       # The app creates its tables at startup and crashes if postgres is not
       # there yet. This waits for postgres first, so the first deploy does not
@@ -52,6 +61,10 @@ spec:
             # password is never written in this file.
             - name: DATABASE_URL
               value: postgresql+psycopg2://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+          lifecycle:
+            preStop:                         # on shutdown, wait 5 s so the Service stops
+              exec:                          # sending requests here before the app exits
+                command: ["sleep", "5"]      # (no failed request during a rolling update)
           startupProbe:                     # give a slow laptop up to 60s to start
             httpGet:                        # before the liveness probe can kill it
               path: /health
