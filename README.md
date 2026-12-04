@@ -70,17 +70,19 @@ Inside the cluster the apps connect to host `postgres`, port 5432. The data is
 on the PVC `postgres-pvc`, so it stays when the pod is recreated. I tested it
 on k3d (one node).
 
-## Kubernetes deployment (Student 5)
+## Kubernetes deployment and monitoring (Student 5)
 
 The local cluster is **k3d** (k3s in Docker), on the laptop where Jenkins runs.
 All manifests are in `k8s/`:
 
-| Folder                   | What                                                                 |
-| ------------------------ | -------------------------------------------------------------------- |
-| `k8s/db/`                | postgres: ConfigMaps, PVC, Deployment, Service `postgres:5432`       |
-| `k8s/booking-api/`       | Deployment `booking-api` (container `booking-api`), Service `:8000`  |
-| `k8s/validation-service/`| Deployment `validation-service` (container `validation-service`), Service `:8001` |
-| `k8s/kustomization.yaml` | everything at once: `kubectl apply -k k8s`                           |
+| Folder                    | What                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `k8s/db/`                 | postgres: ConfigMaps, PVC, Deployment, Service `postgres:5432`                           |
+| `k8s/booking-api/`        | Deployment `booking-api` (container `booking-api`, 2 replicas), Service `:8000`          |
+| `k8s/validation-service/` | Deployment `validation-service` (container `validation-service`, 2 replicas), Service `:8001` |
+| `k8s/monitoring/`         | namespace `monitoring`: Prometheus (metrics + alerts) and Grafana (dashboard)            |
+| `k8s/demo/`               | Job `demo-traffic`: books and scans tickets through the Services                         |
+| `k8s/kustomization.yaml`  | the application at once: `kubectl apply -k k8s`                                         |
 
 The Deployment and container names are used by the Jenkins Deploy stage
 (`kubectl set image deployment/booking-api booking-api=...`), so do not rename them.
@@ -89,22 +91,30 @@ The first deploy uses the images `lily14khadija/*:cc58dcf`; after that Jenkins s
 ### Setup (Windows, PowerShell, repo root)
 
 Needs Docker Desktop (running), `kubectl` and `k3d` (`winget install k3d.k3d`),
-and a `.env` file (copy `.env.example`, change `POSTGRES_PASSWORD`, letters/digits only).
+and a `.env` file (copy `.env.example`, change `POSTGRES_PASSWORD` and
+`GRAFANA_ADMIN_PASSWORD`, letters/digits only).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\k8s-setup.ps1
-kubectl get pods        # postgres, booking-api, validation-service: all Running
+kubectl get pods                  # postgres + 2 booking-api + 2 validation-service: Running
+kubectl get pods -n monitoring    # prometheus, grafana: Running
 ```
 
-The script creates the cluster `qr-ticketing`, the Secret `postgres-secret`
-from `.env` (never in git), deploys postgres, waits for it, then deploys the two
-services and waits for their rollout. It can be run again safely: it never
-rolls back an image deployed by Jenkins (use `-Force` to re-apply the manifests).
+The script creates the cluster `qr-ticketing`, the Secrets `postgres-secret` and
+`grafana-secret` from `.env` (never in git), deploys postgres and waits for it,
+deploys the two services and waits for their rollout, then deploys the monitoring
+stack (`-NoMonitoring` skips it). It can be run again at any time: when the
+Deployments already exist it re-applies the manifests but keeps the image deployed
+by Jenkins (`-Force` uses the image written in the files).
 
 How the services reach the database: `DATABASE_URL` is built in the Deployment
 from the ConfigMap `postgres-config` and the Secret `postgres-secret`. An init
 container waits until postgres answers before the app starts, a startup probe
 gives the app 60 s to boot, and readiness/liveness probes use `GET /health`.
+
+Scaling and updates: each service runs 2 replicas behind its Service. The rolling
+update uses `maxUnavailable: 0`, so during a Jenkins deploy a new pod must be
+Ready before an old one stops: the API stays available.
 
 Try the APIs:
 
@@ -116,7 +126,48 @@ kubectl port-forward svc/validation-service 8001:8001    # http://localhost:8001
 Jenkins must run as the same Windows user (`java -jar jenkins.war`), so its
 `kubectl` uses the same `%USERPROFILE%\.kube\config`.
 
-Still to do: 2 replicas per service, pod recovery demo, monitoring.
+### Monitoring
+
+- **Logs and status** (basic, required): `kubectl get pods`, `kubectl describe pod <name>`,
+  `kubectl logs -l app=validation-service --prefix`, `kubectl top pods` (k3s includes metrics-server).
+- **Application metrics**: both services expose `GET /metrics` (Prometheus format):
+  `bookings_created_total` and `ticket_validations_total{result="valid|already_used|not_found"}`.
+- **Prometheus** scrapes every pod annotated `prometheus.io/scrape` (so both replicas of
+  each service) and the CPU/memory of every container (cAdvisor). Alert rules in
+  `k8s/monitoring/config/alerts.yml`: `ServiceDown`, `ReplicaMissing`, `HighMemoryUsage`,
+  `ManyRejectedValidations`.
+- **Grafana** shows the dashboard "QR Ticketing" (provisioned, nothing to click):
+  validations by result, bookings, pods answering, firing alerts, CPU and memory per pod.
+
+```powershell
+kubectl port-forward -n monitoring svc/grafana 3000:3000       # http://localhost:3000 (login admin / GRAFANA_ADMIN_PASSWORD to edit)
+kubectl port-forward -n monitoring svc/prometheus 9090:9090    # http://localhost:9090/alerts
+```
+
+### Demonstration
+
+`scripts/k8s-demo.ps1` runs the Kubernetes demonstrations of the brief, printing
+every command before it runs (good for screenshots), with a pause between steps:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\k8s-demo.ps1                  # all steps
+powershell -ExecutionPolicy Bypass -File .\scripts\k8s-demo.ps1 -Step recovery   # one step
+```
+
+| Step          | What it shows                                                                         |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `status`      | nodes, Deployments, Services, PVC, pods                                               |
+| `traffic`     | Job `demo-traffic` books and validates tickets through the Services (service to service) |
+| `scale`       | 2 replicas per service, Service endpoints, scale to 3 and back to 2                   |
+| `recovery`    | deletes a booking-api pod, Kubernetes replaces it, the other replica keeps serving    |
+| `persistence` | deletes the postgres pod, the bookings are still there (PVC)                          |
+| `monitoring`  | logs, `kubectl top`, validation counts and alerts from Prometheus                     |
+
+### Responsibility
+
+Student 5 (Tarek): Kubernetes manifests and local cluster (k3d), deployment of the
+database and the services, Jenkins deploy integration (Deployment names, rolling
+update), scaling, pod recovery, monitoring (Prometheus metrics, alerts, Grafana dashboard).
 
 AI tools helped us in understanding the project and in writing some of the code.
 
