@@ -289,7 +289,7 @@ kubectl apply -f k8s/db/configmap.yaml -f k8s/db/configmap-init.yaml -f k8s/db/p
 ## 11. Tests
 
 ```bash
-# booking-api and validation-service, from each service folder
+# booking-api (12 tests) and validation-service (14 tests), from each service folder
 python -m pytest -v
 
 # database (8 tests, needs only Docker)
