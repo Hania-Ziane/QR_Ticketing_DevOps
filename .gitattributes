@@ -2,3 +2,5 @@
 *.sh text eol=lf
 # SQL files too, they are copied into the Kubernetes ConfigMap
 *.sql text eol=lf
+# PowerShell scripts are run on Windows
+*.ps1 text eol=crlf

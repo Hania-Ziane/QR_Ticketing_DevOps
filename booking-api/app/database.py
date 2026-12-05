@@ -12,7 +12,10 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./booking.db")
 # SQLite nécessite check_same_thread=False avec FastAPI, contrairement à PostgreSQL.
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
-engine = create_engine(DATABASE_URL, connect_args=connect_args)
+# pool_pre_ping : vérifie une connexion avant de la réutiliser. Après un redémarrage
+# du pod postgres (Kubernetes), les anciennes connexions sont remplacées au lieu
+# de faire échouer la première requête.
+engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

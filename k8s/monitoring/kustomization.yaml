@@ -1,0 +1,28 @@
+# Monitoring stack (Student 5): Prometheus + Grafana in the namespace "monitoring".
+#   kubectl apply -k k8s/monitoring
+# The Secret grafana-secret (admin password) is NOT here: scripts/k8s-setup.ps1
+# creates it from GRAFANA_ADMIN_PASSWORD in .env.
+#
+# The config files in config/ are turned into ConfigMaps. Kustomize adds a hash
+# to their names, so changing a file and re-applying restarts the right pod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - prometheus.yaml
+  - grafana.yaml
+configMapGenerator:
+  - name: prometheus-config
+    namespace: monitoring
+    files:
+      - config/prometheus.yml
+      - config/alerts.yml
+  - name: grafana-provisioning
+    namespace: monitoring
+    files:
+      - config/grafana-datasource.yaml
+      - config/grafana-dashboards.yaml
+  - name: grafana-dashboards
+    namespace: monitoring
+    files:
+      - config/qr-ticketing-dashboard.json

@@ -27,7 +27,7 @@ A passenger books a trip with **booking-api** and gets a ticket with a QR code. 
 | Student 1 | Hania Ziane | Application / API and Worker / Service Developer | `booking-api` and `validation-service` (FastAPI), QR code generation, atomic single-use validation, unit and integration tests |
 | Student 2 | Hamla Ait Ellah | Database and Storage Engineer | PostgreSQL schema and constraints, persistent storage, backup and restore scripts, database tests |
 | Student 3 | Chaouch Ryhem | Containerization Engineer | Dockerfiles, `docker-compose.yml`, `qr-net` network, healthchecks, resource limits |
-| Student 4 | Bourzama khadidja | CI/CD Engineer | Jenkinsfile, automated test execution, image tagging, Docker Hub integration, automated deployment |
+| Student 4 | Khadidja Bourzama | CI/CD Engineer | Jenkinsfile, automated test execution, image tagging, Docker Hub integration, automated deployment |
 | Student 5 | Tarek Chaouki Benziada | Kubernetes and Monitoring Engineer | Kubernetes manifests, k3d cluster, scaling, recovery, Prometheus and Grafana |
 
 ## 2. Description and functionalities
@@ -289,7 +289,7 @@ kubectl apply -f k8s/db/configmap.yaml -f k8s/db/configmap-init.yaml -f k8s/db/p
 ## 11. Tests
 
 ```bash
-# booking-api (11 tests) and validation-service (12 tests), from each service folder
+# booking-api and validation-service, from each service folder
 python -m pytest -v
 
 # database (8 tests, needs only Docker)

@@ -4,12 +4,17 @@ import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from sqlalchemy.orm import Session
 
 from app.database import Base, engine, get_db
 from app.models import Booking, Ticket
 from app.qr_generator import make_qr_png
 from app.schemas import BookingCreate, BookingResponse, HealthResponse, TicketResponse
+
+
+# Métrique Prometheus (monitoring, Student 5) : nombre de réservations créées.
+BOOKINGS = Counter("bookings_created_total", "Nombre de réservations créées.")
 
 
 @asynccontextmanager
@@ -44,6 +49,12 @@ def health_check() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
+@app.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    """Expose les métriques au format Prometheus."""
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.post("/bookings/", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
 def create_booking(payload: BookingCreate, db: Session = Depends(get_db)) -> BookingResponse:
     """Crée une réservation et émet un billet associé au statut VALID."""
@@ -65,6 +76,7 @@ def create_booking(payload: BookingCreate, db: Session = Depends(get_db)) -> Boo
     db.commit()
     db.refresh(booking)
     db.refresh(ticket)
+    BOOKINGS.inc()
 
     return _to_booking_response(booking, ticket)
 

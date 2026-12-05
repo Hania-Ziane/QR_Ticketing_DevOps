@@ -1,0 +1,5 @@
+# Monitoring tools live apart from the application (namespace "default").
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring

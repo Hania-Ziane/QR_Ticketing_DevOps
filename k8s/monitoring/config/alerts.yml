@@ -1,0 +1,41 @@
+# Alert rules (Student 5). Visible in Prometheus: Alerts page (http://localhost:9090/alerts).
+# An alert is "pending" as soon as the condition is true, and "firing" once it
+# stayed true for the "for" duration.
+groups:
+  - name: qr-ticketing
+    rules:
+      - alert: ServiceDown
+        expr: sum by (app) (up{job="apps"}) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.app }}: no pod answers on /metrics"
+
+      - alert: ReplicaMissing
+        expr: sum by (app) (up{job="apps"}) < 2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.app }}: only {{ $value }} of 2 pods are up"
+
+      - alert: HighMemoryUsage
+        expr: |
+          max by (pod) (
+            container_memory_working_set_bytes{namespace="default", container!="", container!="POD"}
+            / (container_spec_memory_limit_bytes{namespace="default", container!="", container!="POD"} > 0)
+          ) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.pod }} uses more than 90% of its memory limit"
+
+      - alert: ManyRejectedValidations
+        expr: sum(rate(ticket_validations_total{result!="valid"}[5m])) * 60 > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 10 rejected ticket scans per minute (reused or fake QR codes?)"
