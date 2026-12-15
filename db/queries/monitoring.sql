@@ -1,3 +1,4 @@
+-- checked before the defense
 -- Numbers for monitoring the ticket validations.
 SELECT count(*)                                    AS total_validations,
        count(*) FILTER (WHERE result = 'SUCCESS')  AS accepted,
